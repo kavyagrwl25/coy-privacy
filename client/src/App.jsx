@@ -1,19 +1,38 @@
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { readPendingSwipe, request, saveSwipe } from "./api.js";
 import Icon from "./components/Icon.jsx";
 import MatchCelebration from "./components/MatchCelebration.jsx";
 import { EmptyState, Matches } from "./components/Matches.jsx";
 import ProfileCard from "./components/ProfileCard.jsx";
+import DiscoveryHeading from "./components/DiscoveryHeading.jsx";
 
 function Brand() {
+  const reducedMotion = useReducedMotion();
   return (
     <span className="wordmark" aria-label="Coy">
-      coy<span>.</span>
+      coy
+      <motion.span
+        initial={reducedMotion ? false : { scale: 0, y: -8 }}
+        animate={{ scale: 1, y: 0 }}
+        transition={{
+          type: "spring",
+          stiffness: 480,
+          damping: 14,
+          delay: reducedMotion ? 0 : 0.15,
+        }}
+      >
+        .
+      </motion.span>
     </span>
   );
 }
 
 export default function App() {
+  const reducedMotion = useReducedMotion();
+  const tabTransition = reducedMotion
+    ? { duration: 0 }
+    : { type: "spring", stiffness: 450, damping: 32 };
   const [navigation, setNavigation] = useState("discover");
   const [view, setView] = useState("discover");
   const [profiles, setProfiles] = useState([]);
@@ -24,6 +43,13 @@ export default function App() {
   const [focusDecision, setFocusDecision] = useState(null);
   const [celebration, setCelebration] = useState(null);
   const [announcement, setAnnouncement] = useState("");
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 1500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,12 +93,15 @@ export default function App() {
       `${decision === "like" ? "Liked" : "Passed on"} ${profile.name}.`,
     );
     if (result.matched) {
+      setFeedback(null);
       setMatches((current) =>
         current.some((person) => person.id === profile.id)
           ? current
           : [...current, result.profile],
       );
       setCelebration(result.profile);
+    } else {
+      setFeedback({ id: profile.id, name: profile.name, decision });
     }
   }
 
@@ -91,7 +120,15 @@ export default function App() {
               disabled={busy}
               onClick={() => setNavigation("home")}
             >
-              Home
+              {navigation === "home" && (
+                <motion.span
+                  className="main-nav-indicator"
+                  layoutId="main-navigation"
+                  transition={tabTransition}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="tab-label">Home</span>
             </button>
             <button
               className={navigation === "discover" ? "active" : ""}
@@ -99,7 +136,15 @@ export default function App() {
               disabled={busy}
               onClick={() => setNavigation("discover")}
             >
-              Discover
+              {navigation === "discover" && (
+                <motion.span
+                  className="main-nav-indicator"
+                  layoutId="main-navigation"
+                  transition={tabTransition}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="tab-label">Discover</span>
             </button>
           </nav>
           <span className="demo-badge">
@@ -110,46 +155,7 @@ export default function App() {
       <main id="main" tabIndex="-1">
         {navigation === "discover" && (
           <div className="discover-layout">
-            <section className="discovery-heading" aria-labelledby="page-title">
-              <span className="eyebrow">
-                <span className="tiny-spark" aria-hidden="true">
-                  ✳
-                </span>{" "}
-                A little curiosity.
-              </span>
-              <h1 id="page-title">
-                Discover
-                <br />
-                <span className="pink-word">
-                  someone new.
-                  <svg
-                    viewBox="0 0 320 16"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 12Q150-6 317 8M9 15Q150 5 300 13" />
-                  </svg>
-                </span>
-              </h1>
-              <p className="intro-copy">
-                Take your time. See who makes you curious.
-              </p>
-              <div className="little-note" aria-hidden="true">
-                <svg viewBox="0 0 85 65">
-                  <path d="M4 7c38-8 13 43 54 36m-13-9 16 9-15 12" />
-                </svg>
-                <span>go on, say hello.</span>
-                <Icon name="heart" size={19} />
-              </div>
-              <div className="desktop-note">
-                <span className="note-spark">✳</span>
-                <p>
-                  A good connection starts
-                  <br />
-                  with a little curiosity.
-                </p>
-              </div>
-            </section>
+            <DiscoveryHeading />
             <section
               className={`discover-content ${view === "matches" ? "showing-matches" : ""}`}
               aria-label="Discover people"
@@ -165,7 +171,17 @@ export default function App() {
                   disabled={busy}
                   onClick={() => setView("discover")}
                 >
-                  <Icon name="spark" size={17} /> Discover
+                  {view === "discover" && (
+                    <motion.span
+                      className="view-indicator"
+                      layoutId="discover-view"
+                      transition={tabTransition}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="tab-label">
+                    <Icon name="spark" size={17} /> Discover
+                  </span>
                 </button>
                 <button
                   className={view === "matches" ? "selected" : ""}
@@ -173,8 +189,26 @@ export default function App() {
                   disabled={busy}
                   onClick={() => setView("matches")}
                 >
-                  <Icon name="heart" size={17} /> Matches
-                  <span className="match-count">{matches.length}</span>
+                  {view === "matches" && (
+                    <motion.span
+                      className="view-indicator"
+                      layoutId="discover-view"
+                      transition={tabTransition}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="tab-label">
+                    <Icon name="heart" size={17} /> Matches
+                  </span>
+                  <motion.span
+                    className="match-count"
+                    key={matches.length}
+                    initial={reducedMotion ? false : { scale: 0.7 }}
+                    animate={{ scale: 1 }}
+                    transition={tabTransition}
+                  >
+                    {matches.length}
+                  </motion.span>
                 </button>
               </div>
               {loading ? (
@@ -238,6 +272,31 @@ export default function App() {
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}
       </span>
+      <AnimatePresence>
+        {navigation === "discover" && feedback && (
+          <motion.div
+            className={`decision-feedback ${feedback.decision}`}
+            key={feedback.id}
+            aria-hidden="true"
+            initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: -10, scale: 0.96 }
+            }
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
+          >
+            <Icon
+              name={feedback.decision === "like" ? "heart" : "check"}
+              size={18}
+            />
+            {feedback.decision === "like"
+              ? `A little like for ${feedback.name}.`
+              : "On to your next hello."}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {celebration && (
         <MatchCelebration
           profile={celebration}

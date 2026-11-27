@@ -2,16 +2,38 @@ import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Icon from "./Icon.jsx";
 
+// Fixed paths keep the one-shot burst predictable and easy to tune.
+const confettiPaths = [
+  [-162, -170, -28],
+  [138, -178, 36],
+  [-112, -224, 48],
+  [86, -232, -40],
+  [-185, -88, 65],
+  [178, -103, -55],
+  [-148, 30, -32],
+  [157, 18, 52],
+  [-77, -195, -60],
+  [43, -204, 42],
+  [-181, -15, 25],
+  [191, -27, -30],
+  [-105, 73, 55],
+  [110, 67, -45],
+];
+const confettiColors = ["var(--yellow)", "var(--mint)", "var(--white)"];
+
 export default function MatchCelebration({ profile, onClose }) {
   const dialog = useRef(null);
   const continueButton = useRef(null);
   const reducedMotion = useReducedMotion();
   useEffect(() => {
+    const element = dialog.current;
     const previousFocus = document.activeElement;
-    dialog.current.showModal();
-    continueButton.current.focus();
+    if (!element.open) element.showModal();
+    continueButton.current.focus({ preventScroll: true });
     return () => {
-      if (previousFocus?.isConnected) previousFocus.focus();
+      element.close();
+      if (previousFocus?.isConnected)
+        previousFocus.focus({ preventScroll: true });
     };
   }, []);
 
@@ -31,21 +53,84 @@ export default function MatchCelebration({ profile, onClose }) {
     >
       <motion.div
         className="celebration-panel"
-        initial={reducedMotion ? false : { scale: 0.9, rotate: -6, opacity: 0 }}
-        animate={{ scale: 1, rotate: -2, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        initial={
+          reducedMotion ? false : { scale: 0.86, rotate: -7, y: 24, opacity: 0 }
+        }
+        animate={{ scale: 1, rotate: -2, y: 0, opacity: 1 }}
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 300, damping: 22 }
+        }
       >
+        {!reducedMotion && (
+          <div className="match-confetti" aria-hidden="true">
+            {confettiPaths.map(([x, y, rotation], index) => (
+              <motion.span
+                key={index}
+                className="match-confetti-piece"
+                style={{ color: confettiColors[index % confettiColors.length] }}
+                initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
+                animate={{
+                  x: [0, x * 0.7, x],
+                  y: [0, y, y + 35],
+                  scale: [0, 1, 0.65],
+                  opacity: [0, 1, 0],
+                  rotate: [0, rotation],
+                }}
+                transition={{
+                  duration: 0.95,
+                  delay: 0.25 + (index % 3) * 0.045,
+                  ease: "easeOut",
+                }}
+              >
+                <Icon
+                  name={index % 3 === 0 ? "heart" : "spark"}
+                  size={index % 2 ? 17 : 22}
+                />
+              </motion.span>
+            ))}
+          </div>
+        )}
         <span className="match-eyebrow">Okay, we see the chemistry.</span>
         <h2 id="match-title">
-          It’s a<br />
-          match!
+          <motion.span
+            className="match-title-line"
+            initial={reducedMotion ? false : { y: 15, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{
+              duration: reducedMotion ? 0 : 0.3,
+              delay: reducedMotion ? 0 : 0.08,
+            }}
+          >
+            It’s a
+          </motion.span>
+          <br />
+          <motion.span
+            className="match-title-line"
+            initial={reducedMotion ? false : { y: 18, scale: 0.9, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { delay: 0.16, type: "spring", stiffness: 350, damping: 20 }
+            }
+          >
+            match!
+          </motion.span>
         </h2>
         <div className="match-avatars">
           <motion.div
             className="demo-avatar"
-            initial={reducedMotion ? false : { x: -35 }}
-            animate={{ x: 0 }}
-            transition={{ delay: 0.12, type: "spring", damping: 18 }}
+            initial={
+              reducedMotion ? false : { x: -44, rotate: -19, scale: 0.88 }
+            }
+            animate={{ x: 0, rotate: -9, scale: 1 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { delay: 0.12, type: "spring", stiffness: 260, damping: 19 }
+            }
           >
             <svg
               viewBox="0 0 120 120"
@@ -75,23 +160,28 @@ export default function MatchCelebration({ profile, onClose }) {
           <motion.img
             src={profile.photo}
             alt={profile.name}
-            initial={reducedMotion ? false : { x: 35 }}
-            animate={{ x: 0 }}
-            transition={{ delay: 0.12, type: "spring", damping: 18 }}
+            initial={reducedMotion ? false : { x: 44, rotate: 17, scale: 0.88 }}
+            animate={{ x: 0, rotate: 7, scale: 1 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { delay: 0.12, type: "spring", stiffness: 260, damping: 19 }
+            }
           />
-          <motion.span
-            className="match-heart"
-            initial={reducedMotion ? false : { scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{
-              delay: 0.3,
-              type: "spring",
-              stiffness: 450,
-              damping: 13,
-            }}
-          >
-            <Icon name="heart" size={27} />
-          </motion.span>
+          <span className="match-heart-position">
+            <motion.span
+              className="match-heart"
+              initial={reducedMotion ? false : { scale: 0, rotate: -25 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={
+                reducedMotion
+                  ? { duration: 0 }
+                  : { delay: 0.3, type: "spring", stiffness: 450, damping: 13 }
+              }
+            >
+              <Icon name="heart" size={27} />
+            </motion.span>
+          </span>
         </div>
         <p id="match-description">
           You and <strong>{profile.name}</strong> liked each other.

@@ -34,6 +34,7 @@
   --shadow: 4px 4px 0 var(--ink);
   --shadow-card: 6px 6px 0 var(--ink);
   --outline: 2px solid var(--ink);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   font-family: "DM Sans", sans-serif;
   color: var(--ink);
   background: var(--white);
@@ -119,6 +120,8 @@ img {
 }
 .wordmark > span {
   color: var(--pink);
+  display: inline-block;
+  transform-origin: 50% 90%;
 }
 .main-nav {
   position: absolute;
@@ -129,6 +132,8 @@ img {
   align-items: center;
 }
 .main-nav button {
+  position: relative;
+  isolation: isolate;
   background: none;
   border: 0;
   padding: 11px 23px;
@@ -137,8 +142,28 @@ img {
   font-weight: 700;
 }
 .main-nav button.active {
-  background: var(--pink-light);
   color: #c91e62;
+}
+.main-nav-indicator,
+.view-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+.main-nav-indicator {
+  background: var(--pink-light);
+}
+.view-indicator {
+  background: var(--ink);
+}
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
 }
 .main-nav button:hover {
   background: var(--pink-light);
@@ -197,6 +222,9 @@ main:focus {
   font-weight: 800;
   margin: 23px 0 22px;
   white-space: nowrap;
+}
+.heading-line {
+  display: block;
 }
 .pink-word {
   position: relative;
@@ -283,6 +311,8 @@ main:focus {
   background: #faf9fb;
 }
 .view-switch button {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -296,10 +326,11 @@ main:focus {
   white-space: nowrap;
 }
 .view-switch .selected {
-  background: var(--ink);
   color: var(--white);
 }
 .match-count {
+  position: relative;
+  z-index: 1;
   border-radius: var(--radius-pill);
   background: #eae7ed;
   color: var(--ink);
@@ -315,6 +346,7 @@ main:focus {
 }
 .card-stage {
   position: relative;
+  isolation: isolate;
   margin-right: 6px;
 }
 .card-back {
@@ -324,6 +356,12 @@ main:focus {
   border-radius: var(--radius-card);
   background: var(--yellow);
   transform: rotate(2.5deg);
+  pointer-events: none;
+}
+.card-back-far {
+  inset: 12px 3px -8px -3px;
+  transform: rotate(-3deg);
+  background: var(--mint);
 }
 .profile-card {
   position: relative;
@@ -352,6 +390,7 @@ main:focus {
   object-fit: cover;
   object-position: center 37%;
   pointer-events: none;
+  animation: portrait-arrive 0.65s var(--ease-out);
 }
 .portrait-wrap:after {
   content: "";
@@ -483,6 +522,47 @@ main:focus {
 .like-button svg {
   fill: var(--ink);
 }
+.action-symbol {
+  display: inline-flex;
+  transform-origin: center;
+}
+.like-button:hover:not(:disabled) .action-symbol,
+.like-button:focus-visible:not(:disabled) .action-symbol {
+  animation: heart-nudge 0.45s var(--ease-out);
+}
+.pass-button:hover:not(:disabled) .action-symbol,
+.pass-button:focus-visible:not(:disabled) .action-symbol {
+  animation: pass-nudge 0.35s var(--ease-out);
+}
+.decision-feedback {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 25px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  margin: 0 auto;
+  padding: 12px 19px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--mint);
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.decision-feedback.like {
+  background: var(--pink-light);
+}
+.decision-feedback.like svg {
+  color: var(--pink);
+  fill: var(--pink);
+}
 .swipe-hint {
   display: flex;
   justify-content: center;
@@ -601,6 +681,9 @@ main:focus {
   margin-top: 25px;
   flex: initial;
 }
+.empty-cta {
+  margin-top: 25px;
+}
 .exhausted-matches {
   display: flex;
   margin: -9px auto 20px;
@@ -625,7 +708,7 @@ main:focus {
   gap: 17px;
   max-height: 550px;
   overflow-y: auto;
-  padding: 0 7px 8px 0;
+  padding: 5px 7px 8px 0;
   scrollbar-width: thin;
 }
 .match-card {
@@ -636,6 +719,10 @@ main:focus {
   overflow: hidden;
   min-height: 155px;
   box-shadow: 3px 3px 0 var(--ink);
+  transition: box-shadow 0.18s var(--ease-out);
+}
+.match-card:hover {
+  box-shadow: 5px 5px 0 var(--ink);
 }
 .match-card > img {
   width: 108px;
@@ -704,6 +791,30 @@ main:focus {
   padding: 31px 23px 26px;
   text-align: center;
   position: relative;
+  isolation: isolate;
+}
+.match-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.match-confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  display: inline-flex;
+  pointer-events: none;
+}
+.match-confetti-piece svg {
+  fill: currentColor;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.match-title-line {
+  display: inline-block;
 }
 .match-eyebrow {
   font-size: 11px;
@@ -763,11 +874,13 @@ main:focus {
   padding: 1px 7px;
   width: max-content;
 }
-.match-heart {
+.match-heart-position {
   position: absolute;
   left: 50%;
   top: 45%;
   transform: translate(-50%, -50%);
+}
+.match-heart {
   background: var(--yellow);
   width: 48px;
   height: 48px;
@@ -825,6 +938,35 @@ main:focus {
 @keyframes turn {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes portrait-arrive {
+  from {
+    transform: scale(1.055);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes heart-nudge {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  40% {
+    transform: scale(1.22) rotate(-12deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(7deg);
+  }
+}
+@keyframes pass-nudge {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  45% {
+    transform: translateX(-3px) rotate(-18deg);
   }
 }
 @media (min-width: 1400px) {
@@ -969,6 +1111,9 @@ main:focus {
     background: var(--white);
     border-top: 1px solid var(--line);
     gap: 17px;
+  }
+  .decision-feedback {
+    bottom: calc(100px + env(safe-area-inset-bottom));
   }
   .card-and-actions {
     padding-bottom: 70px;

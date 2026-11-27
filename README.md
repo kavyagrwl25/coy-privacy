@@ -38,6 +38,8 @@ Tests use isolated in-memory databases and a temporary database for restart chec
 - If saving fails, retry the same decision. Navigation stays disabled while that decision is unresolved. A pending decision is also retained locally and retried after refresh; the celebration waits for server confirmation.
 - The native match dialog supports Escape, keeps keyboard focus inside, and returns focus on dismissal. Reduced motion follows the device preference. Vertical scrolling remains available while horizontal swipes are enabled.
 
+The interface uses a short heading reveal and drawn underline, sliding tab indicators, a card stack that reacts directly to your drag, staggered interest chips, and brief confirmation feedback. Confirmed matches bring the avatars together with a one-time heart and spark burst. Animations do not delay the controls; decorative effects stop after the transition and respect reduced-motion preferences.
+
 ## Matching and privacy
 
 The server owns the demo identity (`DEMO_USER_ID = 1`). Clients cannot choose a sender. SQLite stores `(sender_id, recipient_id, decision)` with a primary key on the ordered pair. Matching is a query over reciprocal `like` rows, rather than a separate match table that could become inconsistent.

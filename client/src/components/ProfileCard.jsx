@@ -19,6 +19,10 @@ export default function ProfileCard({
   const rotate = useTransform(x, [-250, 0, 250], [-12, 0, 12]);
   const likeOpacity = useTransform(x, [20, 110], [0, 1]);
   const passOpacity = useTransform(x, [-110, -20], [1, 0]);
+  // The stack opens up with the swipe, then settles as the next card arrives.
+  const stackScale = useTransform(x, [-180, 0, 180], [1.015, 0.985, 1.015]);
+  const stackRotate = useTransform(x, [-180, 0, 180], [-2, 2.5, 6]);
+  const farRotate = useTransform(x, [-180, 0, 180], [2, -3, -6]);
   const [busy, setBusy] = useState(false);
   const [failedDecision, setFailedDecision] = useState(null);
   const lock = useRef(false);
@@ -71,12 +75,27 @@ export default function ProfileCard({
   return (
     <div className="card-and-actions">
       <div className="card-stage">
-        <div className="card-back" aria-hidden="true" />
+        <motion.div
+          className="card-back card-back-far"
+          style={
+            reducedMotion ? undefined : { scale: stackScale, rotate: farRotate }
+          }
+          aria-hidden="true"
+        />
+        <motion.div
+          className="card-back"
+          style={
+            reducedMotion
+              ? undefined
+              : { scale: stackScale, rotate: stackRotate }
+          }
+          aria-hidden="true"
+        />
         <motion.article
           className="profile-card"
           aria-label={`${profile.name}, ${profile.age}`}
           style={{ x, rotate: reducedMotion ? 0 : rotate }}
-          initial={reducedMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
+          initial={reducedMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: "spring", stiffness: 270, damping: 25 }}
           drag={busy || failedDecision ? false : "x"}
@@ -91,9 +110,21 @@ export default function ProfileCard({
               draggable="false"
               fetchPriority="high"
             />
-            <span className="portrait-sticker">
+            <motion.span
+              className="portrait-sticker"
+              initial={
+                reducedMotion ? false : { opacity: 0, scale: 0.8, rotate: -12 }
+              }
+              animate={{ opacity: 1, scale: 1, rotate: -4 }}
+              transition={{
+                type: "spring",
+                stiffness: 350,
+                damping: 19,
+                delay: reducedMotion ? 0 : 0.16,
+              }}
+            >
               <Icon name="spark" size={14} /> A little hello?
-            </span>
+            </motion.span>
             <motion.span
               className="swipe-stamp like-stamp"
               style={{ opacity: likeOpacity }}
@@ -108,7 +139,15 @@ export default function ProfileCard({
             >
               PASS
             </motion.span>
-            <div className="portrait-name">
+            <motion.div
+              className="portrait-name"
+              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.3,
+                delay: reducedMotion ? 0 : 0.08,
+              }}
+            >
               <h2>
                 {profile.name}
                 <span>, {profile.age}</span>
@@ -117,13 +156,25 @@ export default function ProfileCard({
                 <Icon name="location" size={16} />
                 {profile.location}
               </p>
-            </div>
+            </motion.div>
           </div>
           <div className="profile-details">
             <p className="bio">{profile.bio}</p>
             <ul className="interest-list" aria-label="Interests">
-              {profile.interests.map((interest) => (
-                <li key={interest}>{interest}</li>
+              {profile.interests.map((interest, index) => (
+                <motion.li
+                  key={interest}
+                  initial={
+                    reducedMotion ? false : { opacity: 0, y: 6, scale: 0.94 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.25,
+                    delay: reducedMotion ? 0 : 0.12 + index * 0.045,
+                  }}
+                >
+                  {interest}
+                </motion.li>
               ))}
             </ul>
           </div>
@@ -139,7 +190,10 @@ export default function ProfileCard({
           disabled={busy || !!failedDecision}
           onClick={() => decide("pass")}
         >
-          <Icon name="close" size={22} /> Pass
+          <span className="action-symbol">
+            <Icon name="close" size={22} />
+          </span>{" "}
+          Pass
         </button>
         <button
           ref={(element) => {
@@ -150,7 +204,10 @@ export default function ProfileCard({
           disabled={busy || !!failedDecision}
           onClick={() => decide("like")}
         >
-          <Icon name="heart" size={22} /> Like
+          <span className="action-symbol">
+            <Icon name="heart" size={22} />
+          </span>{" "}
+          Like
         </button>
       </div>
       {failedDecision ? (
