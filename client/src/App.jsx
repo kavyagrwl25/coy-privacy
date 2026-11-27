@@ -51,6 +51,15 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [feedback]);
 
+  const refreshLists = useCallback(async () => {
+    const [feed, savedMatches] = await Promise.all([
+      request("/feed"),
+      request("/matches"),
+    ]);
+    setProfiles(feed.profiles);
+    setMatches(savedMatches.matches);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
@@ -59,19 +68,19 @@ export default function App() {
       if (pending) {
         const result = await saveSwipe(pending.targetId, pending.decision);
         if (result.matched) setCelebration(result.profile);
+        if (result.alreadyDecided) {
+          setAnnouncement(
+            "That profile was already decided in another tab. Your feed is up to date.",
+          );
+        }
       }
-      const [feed, savedMatches] = await Promise.all([
-        request("/feed"),
-        request("/matches"),
-      ]);
-      setProfiles(feed.profiles);
-      setMatches(savedMatches.matches);
+      await refreshLists();
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshLists]);
 
   useEffect(() => {
     load();
@@ -86,6 +95,23 @@ export default function App() {
   async function decide(profile, decision, restoreFocus) {
     const result = await saveSwipe(profile.id, decision);
     setFocusDecision(restoreFocus ? decision : null);
+    if (result.alreadyDecided) {
+      setFeedback(null);
+      setLoading(true);
+      setLoadError(false);
+      try {
+        await refreshLists();
+        setAnnouncement(
+          "That profile was already decided in another tab. Your feed is up to date.",
+        );
+      } catch {
+        // The conflicting action is resolved. Retry loading, not that swipe.
+        setLoadError(true);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     setProfiles((current) =>
       current.filter((person) => person.id !== profile.id),
     );

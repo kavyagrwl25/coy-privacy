@@ -9,8 +9,13 @@ export async function request(path, options = {}) {
     signal: AbortSignal.timeout(10000),
   });
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!response.ok) {
+    const error = new Error(
+      data.error || "Something went wrong. Please try again.",
+    );
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -29,6 +34,21 @@ export function readPendingSwipe() {
   return null;
 }
 
+function clearPendingSwipe(action) {
+  // Another tab may have started a different action while this request ran.
+  const pending = readPendingSwipe();
+  if (
+    pending?.targetId !== action.targetId ||
+    pending.decision !== action.decision
+  )
+    return;
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* Optional recovery cache. */
+  }
+}
+
 export async function saveSwipe(targetId, decision) {
   const pending = { targetId, decision };
   const existing = readPendingSwipe();
@@ -43,14 +63,19 @@ export async function saveSwipe(targetId, decision) {
   } catch {
     /* Optional recovery cache. */
   }
-  const result = await request("/swipe", {
-    method: "POST",
-    body: JSON.stringify(pending),
-  });
   try {
-    localStorage.removeItem(PENDING_KEY);
-  } catch {
-    /* Optional recovery cache. */
+    const result = await request("/swipe", {
+      method: "POST",
+      body: JSON.stringify(pending),
+    });
+    clearPendingSwipe(pending);
+    return result;
+  } catch (error) {
+    if (error.status === 409) {
+      clearPendingSwipe(pending);
+      return { alreadyDecided: true };
+    }
+    // Network failures and lost responses still need the original safe retry.
+    throw error;
   }
-  return result;
 }

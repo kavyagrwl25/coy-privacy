@@ -1,10 +1,10 @@
 # Coy Discover
 
-A small discovery app built with React, Vite, JavaScript, plain CSS, Motion for React, Express, and SQLite. Opens on Discover; Home is intentionally blank. All 32 demo profiles are fictional adults. Portraits and fonts are bundled locally.
+A discovery and mutual-matching app built with React, Vite, JavaScript, plain CSS, Motion for React, Express, and SQLite. The app opens on Discover; Home is intentionally blank. All 32 profiles are fictional adults, and portraits and fonts are bundled locally.
 
 ## Run from a fresh clone
 
-Requires **Node.js 22.13 or newer** and npm. SQLite uses Node's built-in `node:sqlite`; no database service, API key, or native compiler is needed. Node 22 may print an experimental SQLite warning.
+Requires **Node.js 22.13 or newer** and npm. SQLite uses Node's built-in `node:sqlite`; no database service, API key, or native compiler is needed. Node 22 may print an experimental SQLite warning. Run the following commands from the repository root:
 
 ```sh
 npm ci
@@ -12,16 +12,18 @@ npm run seed
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. Vite proxies the three API routes to Express on port 3001. `npm run seed` is optional: startup seeds automatically. Seeding is safe to repeat and preserves decisions.
+Run `npm run dev` **once**: it starts both Vite and Express together. Open **http://127.0.0.1:5173**. Vite proxies the three API routes to Express on port 3001. `npm run seed` is optional because startup seeds automatically. Seeding is safe to repeat and preserves decisions.
 
-For the production build:
+To build and run the production app:
 
 ```sh
 npm run build
 npm start
 ```
 
-Open **http://127.0.0.1:3001**. Express serves the built interface and API together. Stop either server with Ctrl+C.
+Open **http://127.0.0.1:3001**. Express serves the built interface and API together. Stop the running servers with Ctrl+C.
+
+Run the test suite, or start it in watch mode:
 
 ```sh
 npm test
@@ -33,9 +35,9 @@ Tests use isolated in-memory databases and a temporary database for restart chec
 ## Try the app
 
 - Drag a portrait right to like, left to pass, or use the visible buttons. A short drag returns the card without saving. Buttons and gestures call the same decision function.
-- For a quick match on fresh data, pass or like the first profile, then like Arjun, the second profile. Matches contains every reciprocal like. The feed itself reveals no incoming likes.
+- A confirmed mutual like opens the match celebration. Matches contains every reciprocal like, while the feed reveals no incoming likes.
 - Refresh or restart Express: saved decisions and matches remain. After all profiles have received a decision, the feed shows an empty state.
-- If saving fails, retry the same decision. Navigation stays disabled while that decision is unresolved. A pending decision is also retained locally and retried after refresh; the celebration waits for server confirmation.
+- If a network failure leaves a decision unresolved, retry the same decision. The pending action is retained locally and retried after refresh; the celebration waits for server confirmation. If another tab has already decided that profile, the app refreshes the feed and matches from the server so discovery can continue.
 - The native match dialog supports Escape, keeps keyboard focus inside, and returns focus on dismissal. Reduced motion follows the device preference. Vertical scrolling remains available while horizontal swipes are enabled.
 
 The interface uses a short heading reveal and drawn underline, sliding tab indicators, a card stack that reacts directly to your drag, staggered interest chips, and brief confirmation feedback. Confirmed matches bring the avatars together with a one-time heart and spark burst. Animations do not delay the controls; decorative effects stop after the transition and respect reduced-motion preferences.
@@ -44,12 +46,12 @@ The interface uses a short heading reveal and drawn underline, sliding tab indic
 
 The server owns the demo identity (`DEMO_USER_ID = 1`). Clients cannot choose a sender. SQLite stores `(sender_id, recipient_id, decision)` with a primary key on the ordered pair. Matching is a query over reciprocal `like` rows, rather than a separate match table that could become inconsistent.
 
-Saving and checking a match happen in one transaction. Repeating the same decision returns the same result without another row, including when the first response was lost. A conflicting second decision returns HTTP 409 and preserves the original.
+Saving and checking a match happen in one transaction. Repeating the same decision returns the same result without another row, including when the first response was lost. A conflicting second decision returns HTTP 409 and preserves the original. The client treats that conflict as an already-decided profile, clears the pending record for that action, and reloads the feed and matches. Network failures retain the pending decision for a safe retry.
 
 | Endpoint       | Request                                 | Response                                                                                                           |
 | -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `GET /feed`    | None                                    | `{ "profiles": [...] }` containing only never-swiped profiles                                                      |
-| `POST /swipe`  | `{ "targetId": 3, "decision": "like" }` | `{ "matched": true, "profile": { ... } }` for a confirmed match; otherwise `{ "matched": false, "profile": null }` |
+| `POST /swipe`  | `{ "targetId": 2, "decision": "like" }` | `{ "matched": true, "profile": { ... } }` for a confirmed match; otherwise `{ "matched": false, "profile": null }` |
 | `GET /matches` | None                                    | `{ "matches": [...] }` containing only reciprocal likes                                                            |
 
 Public profile fields are exactly `id`, `name`, `age`, `bio`, `location`, `interests`, and `photo`. The feed has a fixed ID order independent of incoming likes. A pass returns the same response whether the other person liked the demo user or not. All API responses disable caching. Incoming-like fixtures live only in server code and SQLite, outside Vite's public assets and browser bundle.
@@ -61,7 +63,7 @@ $env:COY_DB_PATH = './server/data/another-demo.sqlite'
 npm start
 ```
 
-`PORT` and `HOST` are also optional server environment variables. Defaults bind to `127.0.0.1:3001`. `server/.env.example` documents defaults; the app does not automatically load `.env` files. This is a single-user local assignment demo; authentication and messaging are outside its scope.
+`PORT` and `HOST` are also optional server environment variables. Defaults bind to `127.0.0.1:3001`. `server/.env.example` documents defaults; the app does not automatically load `.env` files. Production hosting requires a Node server and writable disk. This is a single-user local assignment demo; authentication and messaging are outside its scope.
 
 ## Code map
 
@@ -84,31 +86,14 @@ Portrait sources and licensing are in [client/public/portraits/README.md](client
 
 ## Verification
 
-`npm test` covers one-sided and mutual likes, passes with incoming likes, exact public response fields, feed order independent of likes, duplicates, conflicting retries, rapid submissions, invalid input, database constraints, every mutual match, feed exhaustion, idempotent seeding, and persistence after closing and reopening the database. It also covers client recovery when a response is lost after a successful save.
+The Vitest and Supertest suite covers one-sided and mutual likes, passes with incoming likes, exact public response fields, feed order independent of likes, duplicates, conflicting retries, rapid submissions, invalid input, database constraints, every mutual match, feed exhaustion, idempotent seeding, and persistence after closing and reopening the database. Client recovery tests cover lost responses, safe pending retries, and conflicting decisions from two tabs. Tests use disposable databases to protect saved progress.
 
-The production build and live HTTP checks for the app, API, local portrait, and font assets pass. Automated browser testing was unavailable: the browser host could not connect, and Windows Computer Use could not reliably determine Chrome's current URL. Desktop and phone visual/gesture verification remain manual; no browser success is claimed.
+GitHub Actions runs a clean install, the tests, and the production build on pushes and pull requests. Database files, dependencies, build output, and caches are excluded from Git.
 
-Before submitting, check a narrow phone viewport and desktop: short drag, full swipe, button action, match dismissal, Matches, refresh, blank Home, and natural scrolling on a short screen. For a save-retry check, temporarily stop Express, make a decision, restart it, and retry the same decision.
+## Part A — proposals for Coy
 
-## Part A — personal Coy walkthrough
+These are proposals for the real Coy app; they are not features implemented in Discover.
 
-Fill this in after personally using Coy. No walkthrough notes were supplied, so these entries are intentionally unfinished.
+1. **Private event links.** I would let people at an 18+ college event join through an expiring link and privately pick someone they met. Only mutual picks would be revealed, and the organizer would never see individual choices. This would help people reconnect when they did not exchange contact details, while keeping each person's choices private.
 
-| Flow               | My observation                                                             |
-| ------------------ | -------------------------------------------------------------------------- |
-| Phone OTP          | **TODO:** Record requesting the OTP, verification, and any friction.       |
-| Adding a crush     | **TODO:** Record the steps, required details, and result.                  |
-| Email verification | **TODO:** Record the verification email and completion experience.         |
-| Invite link        | **TODO:** Record finding, sharing, and opening the invite link.            |
-| Extra-slots screen | **TODO:** Record how it appears and how clearly the choices are explained. |
-
-1. **Feature suggestion 1 — TODO after using Coy.** Observed problem: [fill in]. Proposed improvement: [fill in]. Why it is needed: [fill in the user impact].
-2. **Feature suggestion 2 — TODO after using Coy.** Observed problem: [fill in]. Proposed improvement: [fill in]. Why it is needed: [fill in the user impact].
-
-These two suggestions are write-up entries only, not extra app features.
-
-## GitHub submission
-
-Submission repository: [kavyagrwl25/coy-privacy](https://github.com/kavyagrwl25/coy-privacy).
-
-Include the source, `package-lock.json`, local assets, tests, and this README. Exclude `node_modules`, `dist`, caches, and SQLite files (covered by `.gitignore`). GitHub Actions runs installation, tests, and the build. This app requires a Node server and writable disk; GitHub Pages alone cannot run the Express/SQLite backend.
+2. **A 60-second correction window.** I would give users 60 seconds to edit or cancel a mistyped number or email before Coy contacts the recipient. Both the notification and the match check would wait until the window closes. That would let someone fix a mistake without contacting the wrong person or learning anyone's decision before the correction is final.

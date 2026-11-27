@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import http from "supertest";
 import { createApp } from "../../server/app.js";
 import { DEMO_USER_ID, openDatabase } from "../../server/database.js";
-import { readPendingSwipe, saveSwipe } from "../src/api.js";
+import { readPendingSwipe, request, saveSwipe } from "../src/api.js";
 
 describe("pending swipe recovery", () => {
   let db;
@@ -39,6 +39,7 @@ describe("pending swipe recovery", () => {
 
       return {
         ok: response.status >= 200 && response.status < 300,
+        status: response.status,
         json: async () => response.body,
       };
     });
@@ -124,5 +125,124 @@ describe("pending swipe recovery", () => {
 
     const matches = await http(createApp(db)).get("/matches").expect(200);
     expect(matches.body.matches.map((profile) => profile.id)).toEqual([3]);
+  });
+
+  it.each([
+    { targetId: 2, first: "like", stale: "pass", matchIds: [] },
+    { targetId: 3, first: "like", stale: "pass", matchIds: [3] },
+    { targetId: 3, first: "pass", stale: "like", matchIds: [] },
+  ])(
+    "recovers when another tab already saved $first and this tab submits $stale for profile $targetId",
+    async ({ targetId, first, stale, matchIds }) => {
+      const app = createApp(db);
+      // Both tabs read this profile before either has made a decision.
+      const staleFeed = await http(app).get("/feed").expect(200);
+      expect(
+        staleFeed.body.profiles.some((profile) => profile.id === targetId),
+      ).toBe(true);
+      await http(app)
+        .post("/swipe")
+        .send({ targetId, decision: first })
+        .expect(200);
+
+      // The stale tab must treat the 409 as server truth, not a retryable save.
+      await expect(saveSwipe(targetId, stale)).resolves.toEqual({
+        alreadyDecided: true,
+      });
+      expect(readPendingSwipe()).toBeNull();
+      const feed = await request("/feed");
+      const matches = await request("/matches");
+      expect(feed.profiles.some((profile) => profile.id === targetId)).toBe(
+        false,
+      );
+      expect(matches.matches.map((profile) => profile.id)).toEqual(matchIds);
+
+      const stored = db
+        .prepare(
+          "SELECT decision FROM swipes WHERE sender_id = ? AND recipient_id = ?",
+        )
+        .get(DEMO_USER_ID, targetId);
+      expect(stored.decision).toBe(first);
+      const nextProfile = feed.profiles[0];
+      await expect(saveSwipe(nextProfile.id, "pass")).resolves.toEqual({
+        matched: false,
+        profile: null,
+      });
+    },
+  );
+
+  it("recovers a conflicting pending action left in storage before a refresh", async () => {
+    await http(createApp(db))
+      .post("/swipe")
+      .send({ targetId: 3, decision: "like" })
+      .expect(200);
+    localStorage.setItem(
+      "coy.pending-swipe",
+      JSON.stringify({ targetId: 3, decision: "pass" }),
+    );
+
+    vi.resetModules();
+    const refreshedClient = await import("../src/api.js");
+    const pending = refreshedClient.readPendingSwipe();
+    await expect(
+      refreshedClient.saveSwipe(pending.targetId, pending.decision),
+    ).resolves.toEqual({ alreadyDecided: true });
+    expect(refreshedClient.readPendingSwipe()).toBeNull();
+    const feed = await refreshedClient.request("/feed");
+    const matches = await refreshedClient.request("/matches");
+    expect(feed.profiles.some((profile) => profile.id === 3)).toBe(false);
+    expect(matches.matches.map((profile) => profile.id)).toEqual([3]);
+  });
+
+  it.each([
+    { saved: "like", decision: "pass", result: { alreadyDecided: true } },
+    {
+      saved: null,
+      decision: "like",
+      result: { matched: false, profile: null },
+    },
+  ])(
+    "does not erase another tab's pending action while resolving $decision after $saved",
+    async ({ saved, decision, result }) => {
+      if (saved) {
+        await http(createApp(db))
+          .post("/swipe")
+          .send({ targetId: 2, decision: saved })
+          .expect(200);
+      }
+      const unrelated = { targetId: 4, decision: "like" };
+      const realFetch = fetchMock.getMockImplementation();
+      fetchMock.mockImplementationOnce(async (...args) => {
+        const response = await realFetch(...args);
+        // Another tab writes its own pending request while this response is in flight.
+        localStorage.setItem("coy.pending-swipe", JSON.stringify(unrelated));
+        return response;
+      });
+
+      await expect(saveSwipe(2, decision)).resolves.toEqual(result);
+      expect(readPendingSwipe()).toEqual(unrelated);
+    },
+  );
+
+  it("keeps the pending action when the network fails before reaching the server", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
+    await expect(saveSwipe(2, "pass")).rejects.toThrow("Network unavailable");
+    expect(readPendingSwipe()).toEqual({ targetId: 2, decision: "pass" });
+    expect(
+      db
+        .prepare("SELECT COUNT(*) AS count FROM swipes WHERE sender_id = ?")
+        .get(DEMO_USER_ID).count,
+    ).toBe(0);
+    await expect(saveSwipe(2, "pass")).resolves.toEqual({
+      matched: false,
+      profile: null,
+    });
+    expect(readPendingSwipe()).toBeNull();
+  });
+
+  it("preserves the HTTP status on API errors so conflicts can be distinguished from failures", async () => {
+    await expect(request("/missing-route")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

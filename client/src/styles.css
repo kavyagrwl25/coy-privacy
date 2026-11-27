@@ -1200,6 +1200,44 @@ main:focus {
     font-size: 9px;
   }
 }
+/* Keep the profile identity above the fixed actions on short phone screens. */
+@media (max-width: 480px) and (max-height: 740px) {
+  .site-header {
+    height: 64px;
+  }
+  .header-inner {
+    padding: 0 20px;
+  }
+  .wordmark {
+    font-size: 40px;
+  }
+  .discover-layout {
+    padding: 16px 20px 24px;
+    gap: 16px;
+  }
+  .tiny-spark {
+    font-size: 17px;
+  }
+  .discovery-heading h1 {
+    font-size: 32px;
+    line-height: 1.02;
+    letter-spacing: -1.2px;
+    margin: 10px 0 15px;
+  }
+  .intro-copy {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .view-switch {
+    margin-bottom: 16px;
+  }
+  .view-switch button {
+    padding: 7px 14px;
+  }
+  .portrait-wrap {
+    height: clamp(215px, 37svh, 250px);
+  }
+}
 @media (min-width: 801px) and (max-height: 800px) {
   .discover-layout {
     padding-top: 28px;
