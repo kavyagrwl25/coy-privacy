@@ -1,5 +1,5 @@
 // All people and biographies in this demo are fictional adults.
-// Portraits are checked into public/ so the demo also works offline.
+// Portraits are checked into client/public/ so the demo also works offline.
 export const profiles = [
   {
     id: 1,

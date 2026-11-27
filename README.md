@@ -52,27 +52,33 @@ Saving and checking a match happen in one transaction. Repeating the same decisi
 
 Public profile fields are exactly `id`, `name`, `age`, `bio`, `location`, `interests`, and `photo`. The feed has a fixed ID order independent of incoming likes. A pass returns the same response whether the other person liked the demo user or not. All API responses disable caching. Incoming-like fixtures live only in server code and SQLite, outside Vite's public assets and browser bundle.
 
-The database lives at `data/coy.sqlite`, outside the static build and excluded from Git. Startup uses `INSERT OR IGNORE` so it does not reset progress. For a separate, fresh demo without changing the existing database, choose another path before starting. In PowerShell:
+The database lives at `server/data/coy.sqlite`, outside the static build and excluded from Git. Startup uses `INSERT OR IGNORE` so it does not reset progress. For a separate, fresh demo without changing the existing database, choose another path before starting. In PowerShell:
 
 ```powershell
-$env:COY_DB_PATH = './data/another-demo.sqlite'
+$env:COY_DB_PATH = './server/data/another-demo.sqlite'
 npm start
 ```
 
-`PORT` and `HOST` are also optional server environment variables. Defaults bind to `127.0.0.1:3001`. `.env.example` documents defaults; the app does not automatically load `.env` files. This is a single-user local assignment demo; authentication and messaging are outside its scope.
+`PORT` and `HOST` are also optional server environment variables. Defaults bind to `127.0.0.1:3001`. `server/.env.example` documents defaults; the app does not automatically load `.env` files. This is a single-user local assignment demo; authentication and messaging are outside its scope.
 
 ## Code map
 
-- `src/App.jsx`: feed, matches, navigation, confirmed outcomes, and refresh recovery.
-- `src/components/`: portrait gestures, buttons, match celebration, and empty states.
-- `src/api.js`: API calls and pending-decision recovery.
-- `src/styles.css`: responsive layout and shared design tokens.
+- `client/src/App.jsx`: feed, matches, navigation, confirmed outcomes, and refresh recovery.
+- `client/src/components/`: portrait gestures, buttons, match celebration, and empty states.
+- `client/src/api.js`: API calls and pending-decision recovery.
+- `client/src/styles.css`: responsive layout and shared design tokens.
+- `client/public/`: local portraits, fonts, and their licenses.
+- `client/index.html` and `client/vite.config.js`: frontend entry and build configuration.
+- `client/tests/`: client recovery integration tests.
 - `server/app.js`: the three endpoints, validation, matching, and static serving.
 - `server/database.js`: schema, persistence, public-field mapping, and safe seeding.
 - `server/profiles.js`: fictional profiles; `server/seed.js`: seed command.
-- `tests/`: Vitest and Supertest integration tests.
+- `server/tests/`: Vitest and Supertest API integration tests.
+- `server/vitest.config.js`: shared test runner configuration for both test folders.
 
-Portrait sources and licensing are in [public/portraits/README.md](public/portraits/README.md); font licenses are in [public/fonts/README.md](public/fonts/README.md).
+Run all commands above from the repository root. The root `package.json` and lockfile share installation and scripts across the client and server. Frontend builds are generated in `client/dist/`; development servers are launched together by `server/dev.js`.
+
+Portrait sources and licensing are in [client/public/portraits/README.md](client/public/portraits/README.md); font licenses are in [client/public/fonts/README.md](client/public/fonts/README.md).
 
 ## Verification
 

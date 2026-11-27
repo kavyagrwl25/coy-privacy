@@ -3,12 +3,12 @@ import request from "supertest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createApp } from "../server/app.js";
+import { createApp } from "../app.js";
 import {
   DEMO_USER_ID,
   openDatabase,
   seedDatabase,
-} from "../server/database.js";
+} from "../database.js";
 
 const PUBLIC_PROFILE_FIELDS = [
   "age",

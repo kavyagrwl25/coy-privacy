@@ -2,8 +2,10 @@
 import { createServer } from "vite";
 import { createApp } from "./app.js";
 import { defaultDatabasePath, openDatabase } from "./database.js";
+import { fileURLToPath } from "node:url";
 
 const vite = await createServer({
+  configFile: fileURLToPath(new URL("../client/vite.config.js", import.meta.url)),
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
 });
 const db = openDatabase(process.env.COY_DB_PATH || defaultDatabasePath);

@@ -7,7 +7,7 @@ import { profiles } from "./profiles.js";
 // Identity is deliberately server-owned. No request may select another sender.
 export const DEMO_USER_ID = 1;
 export const defaultDatabasePath = fileURLToPath(
-  new URL("../data/coy.sqlite", import.meta.url),
+  new URL("./data/coy.sqlite", import.meta.url),
 );
 
 export function seedDatabase(db) {

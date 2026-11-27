@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import http from "supertest";
-import { createApp } from "../server/app.js";
-import { DEMO_USER_ID, openDatabase } from "../server/database.js";
+import { createApp } from "../../server/app.js";
+import { DEMO_USER_ID, openDatabase } from "../../server/database.js";
 import { readPendingSwipe, saveSwipe } from "../src/api.js";
 
 describe("pending swipe recovery", () => {

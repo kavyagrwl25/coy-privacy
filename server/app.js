@@ -131,9 +131,11 @@ export function createApp(db, { serveClient = false } = {}) {
   });
 
   if (serveClient) {
-    const clientDirectory = fileURLToPath(new URL("../dist/", import.meta.url));
+    const clientDirectory = fileURLToPath(
+      new URL("../client/dist/", import.meta.url),
+    );
     const indexPath = fileURLToPath(
-      new URL("../dist/index.html", import.meta.url),
+      new URL("../client/dist/index.html", import.meta.url),
     );
     app.use(express.static(clientDirectory));
     app.use((request, response, next) => {
